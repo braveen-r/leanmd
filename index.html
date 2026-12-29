@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeanMD — Privacy-First Document to Markdown Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+
+  <!-- Local In-Browser Conversion & Security Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/turndown@7.2.0/dist/turndown.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHome" role="button" tabindex="0">
+      <div class="brand-mark">M↓</div>
+      <div>
+        <div class="brand-name">LeanMD</div>
+        <div class="brand-sub">DOCUMENT TO MARKDOWN</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="privacy-pill">100% Local · No Upload</span>
+      <button id="themeToggle" class="btn btn-ghost btn-sm" type="button" title="Toggle Dark/Light Mode">Light Mode</button>
+    </div>
+  </header>
+
+  <!-- Inline Error Banner -->
+  <div id="errorBanner" class="error-banner hidden" role="alert">
+    <span id="errorText">Something went wrong.</span>
+    <button id="errorCloseBtn" class="icon-close" type="button" aria-label="Dismiss error">×</button>
+  </div>
+
+  <!-- VIEW 1: HOMEPAGE -->
+  <main id="homeView" class="home">
+    <section class="hero">
+      <div class="eyebrow">CONVERT · CLEAN · OPTIMIZE</div>
+      <h1>Make your documents <span class="accent">AI-ready.</span></h1>
+      <p class="subtitle">
+        Convert PDFs, Word files, HTML, CSV, and text into clean Markdown directly in your browser.
+        Lightweight, private, and free.
+      </p>
+
+      <div id="dropZone" class="dropzone" tabindex="0">
+        <input id="fileInput" type="file" accept=".pdf,.docx,.html,.htm,.txt,.csv,.md" hidden />
+        <div class="drop-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <h2>Drop your file here</h2>
+        <p>or <button id="browseBtn" class="link-btn" type="button">browse from your device</button></p>
+        <div class="format-chips">
+          <span>PDF</span><span>DOCX</span><span>HTML</span><span>CSV</span><span>TXT</span><span>MD</span>
+        </div>
+      </div>
+
+      <div class="hero-links">
+        <button id="sampleBtn" class="btn btn-secondary" type="button">Try a sample document</button>
+        <button id="blankEditorBtn" class="btn btn-ghost" type="button">Open blank editor</button>
+      </div>
+
+      <p class="trust-note">Your files never leave your device. Zero backend uploads. No account required.</p>
+    </section>
+
+    <section class="features-grid">
+      <div class="feature-card">
+        <h3>Smart PDF &amp; DOCX</h3>
+        <p>Extracts text page-by-page with PDF.js and converts Word structure with Mammoth.js + DOMPurify sanitization.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Reversible Cleanup</h3>
+        <p>Strip page number noise, repeated headers/footers, and extra whitespace without losing original text.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Token Estimator</h3>
+        <p>Track approximate token counts, words, characters, and Markdown size for LLM and RAG pipelines.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: WORKSPACE -->
+  <main id="workspaceView" class="workspace hidden">
+    <!-- Row 1: File meta & actions -->
+    <div class="workspace-bar">
+      <div class="file-meta">
+        <button id="backHomeBtn" class="btn btn-ghost btn-sm" type="button">← New File</button>
+        <strong id="fileNameLabel">untitled.md</strong>
+        <span id="fileBadge" class="badge">MD</span>
+        <span id="fileInfoLabel" class="muted mono hidden">0 KB</span>
+        <span id="statusBadge" class="status-pill status-draft">Draft</span>
+      </div>
+
+      <div class="workspace-actions">
+        <button id="copyBtn" class="btn btn-secondary btn-sm" type="button">Copy Markdown</button>
+        <button id="downloadMdBtn" class="btn btn-primary btn-sm" type="button">Download .md</button>
+        <button id="downloadTxtBtn" class="btn btn-ghost btn-sm" type="button" title="Export as plain text">.txt</button>
+      </div>
+    </div>
+
+    <!-- Row 2: Compact combined stats + cleanup toggle -->
+    <div class="toolbar-row">
+      <div class="stats-inline mono">
+        <div class="stat"><span class="stat-label">EST. TOKENS</span><span id="statTokens" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">WORDS</span><span id="statWords" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">CHARS</span><span id="statChars" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">LINES</span><span id="statLines" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">SIZE</span><span id="statSize" class="stat-val">0 KB</span></div>
+      </div>
+
+      <div class="toolbar-right">
+        <button id="cleanupToggleBtn" class="btn btn-ghost btn-sm" type="button" aria-expanded="false" aria-controls="cleanupDrawer">
+          Cleanup <span id="cleanupCountBadge" class="count-chip">5</span>
+        </button>
+        <button id="revertBtn" class="btn btn-ghost btn-sm" type="button" title="Revert editor to original uncleaned text">
+          Revert
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Cleanup Drawer -->
+    <div id="cleanupDrawer" class="cleanup-bar hidden">
+      <span class="cleanup-title">Rules:</span>
+      <label class="toggle"><input type="checkbox" id="optSpaces" checked /> Extra spaces</label>
+      <label class="toggle"><input type="checkbox" id="optEmptyLines" checked /> Empty paragraphs</label>
+      <label class="toggle"><input type="checkbox" id="optPageNumbers" checked /> Page number noise</label>
+      <label class="toggle"><input type="checkbox" id="optHeadersFooters" checked /> Repeated headers/footers</label>
+      <label class="toggle"><input type="checkbox" id="optHeadings" checked /> Normalize headings</label>
+      <span class="cleanup-hint">Approx. ~4 chars/token · Reversible via Revert</span>
+    </div>
+
+    <!-- Split Pane -->
+    <div class="panes">
+      <section class="pane">
+        <div class="pane-head">
+          <span>MARKDOWN EDITOR</span>
+          <span class="muted">Editable</span>
+        </div>
+        <textarea id="mdEditor" spellcheck="false" placeholder="# Start typing or drop a document..."></textarea>
+        <div class="pane-foot mono">
+          <span id="cursorPos">Ln 1, Col 1</span>
+          <span id="selectionInfo"></span>
+        </div>
+      </section>
+
+      <section class="pane">
+        <div class="pane-head">
+          <span>LIVE PREVIEW</span>
+          <span class="muted">Preview · Safe</span>
+        </div>
+        <div id="mdPreview" class="preview-body"></div>
+        <div class="pane-foot mono">
+          <span>DOMPurify sanitized</span>
+          <span id="previewScrollHint">GFM tables supported</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+
+  <footer class="site-footer" id="siteFooter">
+    <div class="footer-inner">
+      <div class="footer-meta">
+        <span>© 2026 Braveen R</span>
+        <span class="footer-sep">·</span>
+        <span>Zero uploads</span>
+      </div>
+      <span id="appVersion" class="version-pill mono">v1.1.0</span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/footer-sync.js"></script>
+</body>
+</html>
